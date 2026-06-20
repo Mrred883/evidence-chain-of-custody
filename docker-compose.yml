@@ -1,0 +1,26 @@
+# PostgreSQL for the chain-of-custody system.
+#   docker compose up -d
+# Then point the app at it:
+#   export DATABASE_URL=postgresql+psycopg2://coc:coc@localhost:5432/evidence_coc
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: evidence_coc_db
+    environment:
+      POSTGRES_USER: coc
+      POSTGRES_PASSWORD: coc
+      POSTGRES_DB: evidence_coc
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # schema.sql is applied automatically on first boot of an empty volume.
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coc -d evidence_coc"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:
