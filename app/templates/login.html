@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Evidence Chain-of-Custody{% endblock %}
+{% block content %}
+<div class="card login-card">
+  <h1>Officer Sign-in</h1>
+  <p class="muted">Authenticate with your issued API key to access the evidence ledger.</p>
+  <form method="post" action="{{ url_for('web.login') }}">
+    <label>API Key</label>
+    <input type="password" name="api_key" placeholder="e.g. devkey-001" autofocus required>
+    <button type="submit" class="btn primary">Sign in</button>
+  </form>
+  <p class="muted small">Demo keys: <code>devkey-001</code>, <code>devkey-002</code></p>
+</div>
+{% endblock %}

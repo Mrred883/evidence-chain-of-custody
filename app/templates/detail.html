@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.evidence_id }} · Custody{% endblock %}
+{% block content %}
+
+<p><a href="{{ url_for('web.index') }}">&larr; Back to register</a></p>
+
+{% if verify %}
+<div class="card verify-result {{ 'ok' if verify.overall_ok else 'bad' }}">
+  <h3>{{ '✅ Integrity verified — INTACT' if verify.overall_ok else '⛔ Integrity check FAILED' }}</h3>
+  <ul class="kv">
+    <li><span>File present</span><b>{{ verify.file_present }}</b></li>
+    <li><span>File hash matches</span><b>{{ verify.file_integrity_ok }}</b></li>
+    <li><span>Expected SHA256</span><code class="hash">{{ verify.expected_sha256 }}</code></li>
+    <li><span>Observed SHA256</span><code class="hash">{{ verify.observed_sha256 or '—' }}</code></li>
+    <li><span>Custody chain intact</span><b>{{ verify.chain.chain_intact }}</b></li>
+    <li><span>Chain length</span><b>{{ verify.chain.chain_length }}</b></li>
+  </ul>
+  {% if verify.chain.broken_links %}
+    <p class="bad">Broken links: {{ verify.chain.broken_links }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid">
+  <section class="card">
+    <h2>{{ ev.evidence_id }}</h2>
+    <ul class="kv">
+      <li><span>Case</span><b>{{ ev.case_number }}</b></li>
+      <li><span>Status</span><b><span class="status {{ ev.status|lower }}">{{ ev.status }}</span></b></li>
+      <li><span>Filename</span><b>{{ ev.filename }}</b></li>
+      <li><span>Size</span><b>{{ ev.size_bytes }} bytes</b></li>
+      <li><span>Content type</span><b>{{ ev.content_type }}</b></li>
+      <li><span>SHA256</span><code class="hash">{{ ev.sha256 }}</code></li>
+      <li><span>MD5</span><code class="hash">{{ ev.md5 }}</code></li>
+      <li><span>Acquired by</span><b>{{ ev.acquired_by }}</b></li>
+      <li><span>Current custodian</span><b>{{ ev.current_custodian }}</b></li>
+      <li><span>Description</span><b>{{ ev.description or '—' }}</b></li>
+    </ul>
+    <div class="row-actions">
+      <form method="post" action="{{ url_for('web.web_verify', evidence_id=ev.evidence_id) }}">
+        <button class="btn primary">Verify integrity</button>
+      </form>
+      <a class="btn" href="{{ url_for('web.web_download', evidence_id=ev.evidence_id) }}">Download</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Actions</h2>
+    {% if ev.status == 'ACTIVE' %}
+    <form method="post" action="{{ url_for('web.web_transfer', evidence_id=ev.evidence_id) }}">
+      <label>Transfer custody to</label>
+      <input type="text" name="to_custodian" placeholder="Forensics Lab — A. Gomez" required>
+      <input type="text" name="notes" placeholder="Reason / notes">
+      <button class="btn">Transfer</button>
+    </form>
+    <hr>
+    <form method="post" action="{{ url_for('web.web_note', evidence_id=ev.evidence_id) }}">
+      <label>Add note to log</label>
+      <input type="text" name="notes" placeholder="Observation…" required>
+      <button class="btn">Add note</button>
+    </form>
+    <hr>
+    <form method="post" action="{{ url_for('web.web_release', evidence_id=ev.evidence_id) }}"
+          onsubmit="return confirm('Release this evidence from active custody?');">
+      <label>Release evidence</label>
+      <input type="text" name="notes" placeholder="Released to…">
+      <button class="btn danger">Release</button>
+    </form>
+    {% else %}
+      <p class="muted">This evidence is <b>{{ ev.status }}</b>; the custody chain is closed to new transfers.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Custody Log <span class="muted small">(hash-chained ledger)</span></h2>
+  <table class="table">
+    <thead>
+      <tr><th>#</th><th>Event</th><th>Actor</th><th>From → To</th><th>Notes</th>
+          <th>Timestamp</th><th>Entry hash</th></tr>
+    </thead>
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td>{{ e.seq }}</td>
+        <td><span class="evtype {{ e.event_type|lower }}">{{ e.event_type }}</span>
+            {% if e.integrity_ok is not none %}
+              <span title="integrity">{{ '✅' if e.integrity_ok else '⛔' }}</span>
+            {% endif %}
+        </td>
+        <td>{{ e.actor }}</td>
+        <td>{{ (e.from_custodian or '—') }} &rarr; {{ (e.to_custodian or '—') }}</td>
+        <td class="truncate" title="{{ e.notes }}">{{ e.notes }}</td>
+        <td class="muted small">{{ e.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td><code class="hash" title="prev: {{ e.prev_hash }}">{{ e.entry_hash[:14] }}…</code></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Each entry's hash is computed over its content plus the previous entry's hash,
+     forming a tamper-evident chain. Verifying integrity recomputes and re-links every entry.</p>
+</section>
+{% endblock %}

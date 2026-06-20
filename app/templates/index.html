@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Evidence Register{% endblock %}
+{% block content %}
+
+<div class="grid">
+  <section class="card">
+    <h2>Acquire New Evidence</h2>
+    <form method="post" action="{{ url_for('web.create') }}" enctype="multipart/form-data">
+      <label>Evidence file <span class="req">*</span></label>
+      <input type="file" name="file" required>
+
+      <label>Case number <span class="req">*</span></label>
+      <input type="text" name="case_number" placeholder="CASE-2026-014" required>
+
+      <label>Description</label>
+      <textarea name="description" rows="2" placeholder="Seized laptop disk image, Exhibit A"></textarea>
+
+      <label>Initial custodian <span class="muted small">(defaults to you)</span></label>
+      <input type="text" name="custodian" placeholder="{{ officer }}">
+
+      <button type="submit" class="btn primary">Acquire &amp; hash</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Filter</h2>
+    <form method="get" action="{{ url_for('web.index') }}">
+      <label>Case number</label>
+      <input type="text" name="case_number" value="{{ case_filter }}" placeholder="all cases">
+      <button type="submit" class="btn">Apply</button>
+    </form>
+    <p class="muted small">{{ items|length }} item(s) shown.</p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Evidence Register</h2>
+  {% if items %}
+  <table class="table">
+    <thead>
+      <tr><th>Evidence ID</th><th>Case</th><th>Filename</th><th>SHA256</th>
+          <th>Custodian</th><th>Status</th><th>Acquired</th></tr>
+    </thead>
+    <tbody>
+    {% for ev in items %}
+      <tr>
+        <td><a href="{{ url_for('web.detail', evidence_id=ev.evidence_id) }}">{{ ev.evidence_id }}</a></td>
+        <td>{{ ev.case_number }}</td>
+        <td class="truncate" title="{{ ev.filename }}">{{ ev.filename }}</td>
+        <td><code class="hash">{{ ev.sha256[:18] }}…</code></td>
+        <td>{{ ev.current_custodian }}</td>
+        <td><span class="status {{ ev.status|lower }}">{{ ev.status }}</span></td>
+        <td class="muted small">{{ ev.acquired_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No evidence acquired yet. Use the form above to log the first item.</p>
+  {% endif %}
+</section>
+{% endblock %}
